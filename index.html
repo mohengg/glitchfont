@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Glitch Matrix</title>
+    <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        
+        body {
+            background-color: #000;
+            color: #61dca3;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 80px 0;
+        }
+        
+        .hero {
+            text-align: center;
+            padding-top: 120px;
+        }
+        
+        h1 {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #61dca3;
+            letter-spacing: 4px;
+        }
+        
+        h2 {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 5px #61dca3;
+        }
+        
+        p {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            max-width: 800px;
+            margin-bottom: 30px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: transparent;
+            color: #61dca3;
+            border: 2px solid #61dca3;
+            text-decoration: none;
+            font-size: 1.1rem;
+            margin: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .btn:hover {
+            background: #61dca3;
+            color: #000;
+            box-shadow: 0 0 15px #61dca3;
+        }
+        
+        .glitch-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .content {
+            position: relative;
+            z-index: 1;
+            padding: 40px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #61dca3;
+            box-shadow: 0 0 20px rgba(97, 220, 163, 0.3);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 50px;
+        }
+        
+        .feature {
+            padding: 25px;
+            border: 1px solid #61dca3;
+            background: rgba(0, 0, 0, 0.7);
+        }
+        
+        .feature h3 {
+            margin-bottom: 15px;
+            color: #61b3dc;
+        }
+        
+        .demo-section {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 50px;
+        }
+        
+        .demo-box {
+            width: 300px;
+            height: 200px;
+            border: 1px solid #61dca3;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            border-top: 1px solid #61dca3;
+            margin-top: 50px;
+        }
+        
+        .social-links {
+            margin-top: 20px;
+        }
+        
+        .social-links a {
+            color: #61dca3;
+            margin: 0 10px;
+            font-size: 1.5rem;
+            text-decoration: none;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            h2 {
+                font-size: 2rem;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // LetterGlitch component code here
+        const LetterGlitch = ({
+          glitchColors = ['#2b4539', '#61dca3', '#61b3dc'],
+          className = '',
+          glitchSpeed = 50,
+          centerVignette = false,
+          outerVignette = true,
+          smooth = true,
+          characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$&*()-_+=/[]{};:<>.,0123456789'
+        }) => {
+          const canvasRef = React.useRef(null);
+          const animationRef = React.useRef(null);
+          const letters = React.useRef([]);
+          const grid = React.useRef({ columns: 0, rows: 0 });
+          const context = React.useRef(null);
+          const lastGlitchTime = React.useRef(Date.now());
+
+          const lettersAndSymbols = Array.from(characters);
+
+          const fontSize = 16;
+          const charWidth = 10;
+          const charHeight = 20;
+
+          const getRandomChar = () => {
+            return lettersAndSymbols[Math.floor(Math.random() * lettersAndSymbols.length)];
+          };
+
+          const getRandomColor = () => {
+            return glitchColors[Math.floor(Math.random() * glitchColors.length)];
+          };
+
+          const hexToRgb = hex => {
+            const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+            hex = hex.replace(shorthandRegex, (m, r, g, b) => {
+              return r + r + g + g + b + b;
+            });
+
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result
+              ? {
+                  r: parseInt(result[1], 16),
+                  g: parseInt(result[2], 16),
+                  b: parseInt(result[3], 16)
+                }
+              : null;
+          };
+
+          const interpolateColor = (start, end, factor) => {
+            const result = {
+              r: Math.round(start.r + (end.r - start.r) * factor),
+              g: Math.round(start.g + (end.g - start.g) * factor),
+              b: Math.round(start.b + (end.b - start.b) * factor)
+            };
+            return `rgb(${result.r}, ${result.g}, ${result.b})`;
+          };
+
+          const calculateGrid = (width, height) => {
+            const columns = Math.ceil(width / charWidth);
+            const rows = Math.ceil(height / charHeight);
+            return { columns, rows };
+          };
+
+          const initializeLetters = (columns, rows) => {
+            grid.current = { columns, rows };
+            const totalLetters = columns * rows;
+            letters.current = Array.from({ length: totalLetters }, () => ({
+              char: getRandomChar(),
+              color: getRandomColor(),
+              targetColor: getRandomColor(),
+              colorProgress: 1
+            }));
+          };
+
+          const resizeCanvas = () => {
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+            const parent = canvas.parentElement;
+            if (!parent) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = parent.getBoundingClientRect();
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            canvas.style.width = `${rect.width}px`;
+            canvas.style.height = `${rect.height}px`;
+
+            if (context.current) {
+              context.current.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            const { columns, rows } = calculateGrid(rect.width, rect.height);
+            initializeLetters(columns, rows);
+
+            drawLetters();
+          };
+
+          const drawLetters = () => {
+            if (!context.current || letters.current.length === 0) return;
+            const ctx = context.current;
+            const { width, height } = canvasRef.current.getBoundingClientRect();
+            ctx.clearRect(0, 0, width, height);
+            ctx.font = `${fontSize}px monospace`;
+            ctx.textBaseline = 'top';
+
+            letters.current.forEach((letter, index) => {
+              const x = (index % grid.current.columns) * charWidth;
+              const y = Math.floor(index / grid.current.columns) * charHeight;
+              ctx.fillStyle = letter.color;
+              ctx.fillText(letter.char, x, y);
+            });
+          };
+
+          const updateLetters = () => {
+            if (!letters.current || letters.current.length === 0) return;
+
+            const updateCount = Math.max(1, Math.floor(letters.current.length * 0.05));
+
+            for (let i = 0; i < updateCount; i++) {
+              const index = Math.floor(Math.random() * letters.current.length);
+              if (!letters.current[index]) continue;
+
+              letters.current[index].char = getRandomChar();
+              letters.current[index].targetColor = getRandomColor();
+
+              if (!smooth) {
+                letters.current[index].color = letters.current[index].targetColor;
+                letters.current[index].colorProgress = 1;
+              } else {
+                letters.current[index].colorProgress = 0;
+              }
+            }
+          };
+
+          const handleSmoothTransitions = () => {
+            let needsRedraw = false;
+            letters.current.forEach(letter => {
+              if (letter.colorProgress < 1) {
+                letter.colorProgress += 0.05;
+                if (letter.colorProgress > 1) letter.colorProgress = 1;
+
+                const startRgb = hexToRgb(letter.color);
+                const endRgb = hexToRgb(letter.targetColor);
+                if (startRgb && endRgb) {
+                  letter.color = interpolateColor(startRgb, endRgb, letter.colorProgress);
+                  needsRedraw = true;
+                }
+              }
+            });
+
+            if (needsRedraw) {
+              drawLetters();
+            }
+          };
+
+          const animate = () => {
+            const now = Date.now();
+            if (now - lastGlitchTime.current >= glitchSpeed) {
+              updateLetters();
+              drawLetters();
+              lastGlitchTime.current = now;
+            }
+
+            if (smooth) {
+              handleSmoothTransitions();
+            }
+
+            animationRef.current = requestAnimationFrame(animate);
+          };
+
+          React.useEffect(() => {
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+
+            context.current = canvas.getContext('2d');
+            resizeCanvas();
+            animate();
+
+            let resizeTimeout;
+
+            const handleResize = () => {
+              clearTimeout(resizeTimeout);
+              resizeTimeout = setTimeout(() => {
+                cancelAnimationFrame(animationRef.current);
+                resizeCanvas();
+                animate();
+              }, 100);
+            };
+
+            window.addEventListener('resize', handleResize);
+
+            return () => {
+              cancelAnimationFrame(animationRef.current);
+              window.removeEventListener('resize', handleResize);
+            };
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+          }, [glitchSpeed, smooth]);
+
+          const containerStyle = {
+            position: 'relative',
+            width: '100%',
+            height: '100%',
+            backgroundColor: '#000000',
+            overflow: 'hidden'
+          };
+
+          const canvasStyle = {
+            display: 'block',
+            width: '100%',
+            height: '100%'
+          };
+
+          const outerVignetteStyle = {
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            background: 'radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,1) 100%)'
+          };
+
+          const centerVignetteStyle = {
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            background: 'radial-gradient(circle, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 60%)'
+          };
+
+          return (
+            <div style={containerStyle} className={className}>
+              <canvas ref={canvasRef} style={canvasStyle} />
+              {outerVignette && <div style={outerVignetteStyle}></div>}
+              {centerVignette && <div style={centerVignetteStyle}></div>}
+            </div>
+          );
+        };
+
+        // Main App Component
+        const App = () => {
+            return (
+                <div>
+                    {/* Hero Section */}
+                    <section className="hero">
+                        <div className="glitch-container">
+                            <LetterGlitch 
+                                glitchColors={['#2b4539', '#61dca3', '#61b3dc']}
+                                glitchSpeed={30}
+                                smooth={true}
+                                centerVignette={true}
+                            />
+                        </div>
+                        <div className="content">
+                            <h1>CYBER GLITCH</h1>
+                            <p>Experience the future of digital aesthetics with our cutting-edge glitch text technology. Immerse yourself in a world where code meets art.</p>
+                            <div>
+                                <a href="#about" className="btn">Explore</a>
+                                <a href="#demo" className="btn">Demo</a>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* About Section */}
+                    <section id="about">
+                        <div className="container">
+                            <div className="content">
+                                <h2>About Glitch Technology</h2>
+                                <p>Our glitch text engine creates dynamic, ever-changing visual experiences that push the boundaries of digital design. Using advanced algorithms, we transform ordinary text into mesmerizing digital art.</p>
+                                <p>The technology behind our glitch effects combines real-time rendering with procedural generation, creating unique visual patterns that never repeat.</p>
+                                
+                                <div className="features">
+                                    <div className="feature">
+                                        <h3>Real-time Rendering</h3>
+                                        <p>Our engine renders glitch effects in real-time, ensuring smooth performance across all devices.</p>
+                                    </div>
+                                    <div className="feature">
+                                        <h3>Customizable Parameters</h3>
+                                        <p>Adjust colors, speed, and character sets to create your perfect glitch aesthetic.</p>
+                                    </div>
+                                    <div className="feature">
+                                        <h3>Responsive Design</h3>
+                                        <p>Our glitch effects adapt seamlessly to any screen size or resolution.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Demo Section */}
+                    <section id="demo">
+                        <div className="container">
+                            <div className="content">
+                                <h2>Glitch Variations</h2>
+                                <p>Explore different configurations of our glitch technology. Each demo showcases unique parameter combinations.</p>
+                                
+                                <div className="demo-section">
+                                    <div className="demo-box">
+                                        <LetterGlitch 
+                                            glitchColors={['#ff0066', '#00ffcc', '#6600ff']}
+                                            glitchSpeed={20}
+                                            smooth={false}
+                                            characters="01"
+                                        />
+                                    </div>
+                                    <div className="demo-box">
+                                        <LetterGlitch 
+                                            glitchColors={['#ffaa00', '#aaff00', '#00aaff']}
+                                            glitchSpeed={80}
+                                            smooth={true}
+                                            centerVignette={true}
+                                        />
+                                    </div>
+                                    <div className="demo-box">
+                                        <LetterGlitch 
+                                            glitchColors={['#ffffff', '#cccccc', '#999999']}
+                                            glitchSpeed={150}
+                                            smooth={true}
+                                            characters="◊■▢▲●◆"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Contact Section */}
+                    <section>
+                        <div className="container">
+                            <div className="content">
+                                <h2>Get in Touch</h2>
+                                <p>Ready to integrate glitch technology into your project? Contact us to learn more about our solutions.</p>
+                                <a href="mailto:contact@cyberglitch.com" className="btn">Contact Us</a>
+                                
+                                <div className="social-links">
+                                    <a href="#">GitHub</a>
+                                    <a href="#">Twitter</a>
+                                    <a href="#">Instagram</a>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <footer>
+                        <div className="container">
+                            <p>&copy; 2023 Cyber Glitch Matrix. All rights reserved.</p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        // Render the App
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
